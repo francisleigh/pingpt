@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { togglePin, inTray, loadTray, saveTray } from '../public/tray.js';
+import { togglePin, inTray, loadTray, saveTray } from '../lib/tray.js';
 
 const a = { id: 'a', thumbUrl: 'ta' };
 const b = { id: 'b', thumbUrl: 'tb' };

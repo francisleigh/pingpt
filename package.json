@@ -5,10 +5,17 @@
   "type": "module",
   "description": "Pick Pinterest pins as references for image generation. Runs locally.",
   "engines": {
-    "node": ">=20.12"
+    "node": ">=20.9"
   },
   "scripts": {
-    "start": "node src/main.js",
+    "dev": "next dev -H 127.0.0.1",
+    "build": "next build",
+    "start": "next start -H 127.0.0.1",
     "test": "node --test test/"
+  },
+  "dependencies": {
+    "next": "16.5.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }

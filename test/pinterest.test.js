@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { makePinterestClient, mapPin, mapBoard, describeError, PinterestError } from '../src/pinterest.js';
+import { makePinterestClient, mapPin, mapBoard, describeError, PinterestError } from '../lib/pinterest.js';
 
 const config = { appId: 'app-1', appSecret: 'shh', redirectUri: 'http://localhost:3000/auth/callback' };
 

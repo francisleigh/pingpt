@@ -1,7 +1,7 @@
 # PinGPT
 
-Pick pins from your Pinterest boards as references for image generation. PinGPT reads Pinterest
-through its official API v5.
+Pick pins from your Pinterest boards as references for image generation. PinGPT is a Next.js app
+(App Router) and reads Pinterest through its official API v5.
 
 | Path | Page |
 |---|---|
@@ -10,18 +10,27 @@ through its official API v5.
 | `/privacy` | Privacy policy (give this URL to Pinterest when registering the app) |
 | `/terms` | Terms of service |
 
-The site pages are plain HTML in `public/` (`home.html`, `privacy.html`, `terms.html`).
+| Where | What |
+|---|---|
+| `app/(site)/` | Homepage, privacy policy and terms, with their shared header and footer |
+| `app/(app)/app/` | The `/app` page, a client component |
+| `app/api/`, `app/auth/` | Route handlers, thin wrappers over `lib/handlers.js` |
+| `lib/` | Pinterest client, session and route logic, tray helpers |
 
 ## Run it
 
-Needs Node.js 20.12 or newer. There are no dependencies to install.
+Needs Node.js 20.9 or newer.
 
 ```sh
-npm start
+npm install
+npm run dev
 ```
 
-This starts PinGPT on `http://localhost:3000` and opens the homepage in your browser on macOS (set `NO_OPEN=1`
-to skip that). Stop it with Ctrl-C. Run the tests with `npm test`.
+This starts PinGPT on `http://localhost:3000`, bound to loopback only. Stop it with Ctrl-C. For a
+production build, run `npm run build` then `npm start`. Run the tests with `npm test`.
+
+To use another port, set it on the command line (`PORT=4000 npm run dev`); Next.js reads `PORT`
+before it loads `.env`, so setting it there has no effect.
 
 ## Register the Pinterest app (once)
 
@@ -46,7 +55,7 @@ Then set in `.env`:
 | `PINTEREST_APP_ID` | The app's App ID |
 | `PINTEREST_APP_SECRET` | The app's App secret key |
 | `PINTEREST_REDIRECT_URI` | Optional; defaults to `http://localhost:<PORT>/auth/callback` |
-| `PORT` | Optional; defaults to `3000` |
+| `PORT` | Optional; defaults to `3000`. Used to build the default redirect URI, so set it in `.env` as well as on the command line |
 
 `.env` is git-ignored. Never commit it. Pinterest access tokens live only in PinGPT's memory while
 it runs, so restarting PinGPT signs you out.

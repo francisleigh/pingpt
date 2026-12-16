@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from '../src/server.js';
-import { PinterestError } from '../src/pinterest.js';
+import { createHandlers } from '../lib/handlers.js';
+import { PinterestError } from '../lib/pinterest.js';
 
 function fakePinterest(overrides = {}) {
   return {
@@ -17,18 +17,32 @@ function fakePinterest(overrides = {}) {
   };
 }
 
-async function start(pinterest = fakePinterest(), configured = true) {
-  const server = createServer({ pinterest, configured });
-  await new Promise((r) => server.listen(0, '127.0.0.1', r));
-  const base = `http://127.0.0.1:${server.address().port}`;
+function start(pinterest = fakePinterest(), configured = true) {
+  const h = createHandlers({ pinterest, configured });
   let cookie = '';
+  const routes = [
+    ['GET', /^\/api\/me$/, (r) => h.me(r)],
+    ['GET', /^\/api\/boards$/, (r) => h.boards(r)],
+    ['GET', /^\/api\/boards\/([^/]+)\/pins$/, (r, m) => h.pins(r, decodeURIComponent(m[1]))],
+    ['GET', /^\/auth\/login$/, (r) => h.login(r)],
+    ['GET', /^\/auth\/callback$/, (r) => h.callback(r)],
+    ['POST', /^\/auth\/logout$/, (r) => h.logout(r)],
+  ];
   const req = async (path, init = {}) => {
-    const res = await fetch(base + path, { redirect: 'manual', ...init, headers: { cookie, ...(init.headers || {}) } });
-    const set = res.headers.get('set-cookie');
-    if (set) cookie = set.split(';')[0];
-    return res;
+    const request = new Request('http://localhost' + path, { ...init, headers: { cookie } });
+    const { pathname } = new URL(request.url);
+    for (const [method, pattern, fn] of routes) {
+      const m = pattern.exec(pathname);
+      if (m && method === request.method) {
+        const res = await fn(request, m);
+        const set = res.headers.get('set-cookie');
+        if (set) cookie = set.split(';')[0];
+        return res;
+      }
+    }
+    throw new Error(`No route for ${request.method} ${path}`);
   };
-  return { req, close: () => server.close() };
+  return { req };
 }
 
 async function signIn(req) {
@@ -41,43 +55,38 @@ async function signIn(req) {
 }
 
 test('signed-out visitor sees signedIn false', async () => {
-  const { req, close } = await start();
-  const me = await (await req('/api/me')).json();
-  assert.deepEqual(me, { configured: true, signedIn: false });
-  close();
+  const { req } = start();
+  assert.deepEqual(await (await req('/api/me')).json(), { configured: true, signedIn: false });
 });
 
 test('OAuth round trip signs in, survives reload, and sign-out clears it', async () => {
-  const { req, close } = await start();
+  const { req } = start();
   await signIn(req);
   assert.deepEqual(await (await req('/api/me')).json(), { configured: true, signedIn: true, username: 'alex' });
   assert.equal((await (await req('/api/me')).json()).signedIn, true);
   const out = await req('/auth/logout', { method: 'POST' });
   assert.equal(out.status, 204);
   assert.equal((await (await req('/api/me')).json()).signedIn, false);
-  close();
 });
 
 test('callback with a wrong state is refused', async () => {
-  const { req, close } = await start();
+  const { req } = start();
   await req('/auth/login');
   const cb = await req('/auth/callback?code=good&state=forged');
   assert.match(cb.headers.get('location'), /^\/app\?error=/);
   assert.equal((await (await req('/api/me')).json()).signedIn, false);
-  close();
 });
 
 test('callback where the user declined shows a plain error', async () => {
-  const { req, close } = await start();
+  const { req } = start();
   await req('/auth/login');
   const cb = await req('/auth/callback?error=access_denied');
   const msg = new URLSearchParams(cb.headers.get('location').split('?')[1]).get('error');
   assert.match(msg, /declined/);
-  close();
 });
 
 test('boards and pins are served once signed in', async () => {
-  const { req, close } = await start();
+  const { req } = start();
   assert.equal((await req('/api/boards')).status, 401);
   await signIn(req);
   const boards = await (await req('/api/boards')).json();
@@ -86,11 +95,10 @@ test('boards and pins are served once signed in', async () => {
   assert.deepEqual(pins, { pins: [{ id: 'b1-p', thumbUrl: 't' }], bookmark: 'more' });
   const more = await (await req('/api/boards/b1/pins?bookmark=more')).json();
   assert.equal(more.bookmark, null);
-  close();
 });
 
 test('a Pinterest refusal is reported in plain words, not as an empty list', async () => {
-  const { req, close } = await start(fakePinterest({
+  const { req } = start(fakePinterest({
     listBoards: async () => { throw new PinterestError(403, 'PINNER_DATA_ACCESS_DENIED'); },
   }));
   await signIn(req);
@@ -99,37 +107,21 @@ test('a Pinterest refusal is reported in plain words, not as an empty list', asy
   const body = await res.json();
   assert.match(body.error, /business account/);
   assert.equal(body.boards, undefined);
-  close();
 });
 
 test('an expired Pinterest token signs the visitor out', async () => {
-  const { req, close } = await start(fakePinterest({
+  const { req } = start(fakePinterest({
     listBoards: async () => { throw new PinterestError(401, 'expired'); },
   }));
   await signIn(req);
   const res = await req('/api/boards');
   assert.equal(res.status, 401);
   assert.equal((await (await req('/api/me')).json()).signedIn, false);
-  close();
 });
 
 test('unconfigured app says so and refuses to start sign-in', async () => {
-  const { req, close } = await start(fakePinterest(), false);
+  const { req } = start(fakePinterest(), false);
   assert.deepEqual(await (await req('/api/me')).json(), { configured: false, signedIn: false });
   const login = await req('/auth/login');
   assert.match(login.headers.get('location'), /^\/app\?error=/);
-  close();
-});
-
-test('serves the site pages and the app, and blocks path traversal', async () => {
-  const { req, close } = await start();
-  const pages = [['/', /What PinGPT does/], ['/app', /id="tray"/], ['/privacy', /Privacy policy/], ['/terms', /Terms of service/]];
-  for (const [path, marker] of pages) {
-    const page = await req(path);
-    assert.equal(page.status, 200, path);
-    assert.match(await page.text(), marker, path);
-  }
-  assert.equal((await req('/../package.json')).status, 404);
-  assert.equal((await req('/%2e%2e/package.json')).status, 404);
-  close();
 });

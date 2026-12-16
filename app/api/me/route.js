@@ -1,0 +1,3 @@
+import { handlers } from '@/lib/server';
+
+export const GET = (request) => handlers.me(request);
