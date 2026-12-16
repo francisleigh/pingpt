@@ -37,7 +37,7 @@ async function signIn(req) {
   const state = new URL(login.headers.get('location')).searchParams.get('state');
   const cb = await req(`/auth/callback?code=good&state=${state}`);
   assert.equal(cb.status, 302);
-  assert.equal(cb.headers.get('location'), '/');
+  assert.equal(cb.headers.get('location'), '/app');
 }
 
 test('signed-out visitor sees signedIn false', async () => {
@@ -62,7 +62,7 @@ test('callback with a wrong state is refused', async () => {
   const { req, close } = await start();
   await req('/auth/login');
   const cb = await req('/auth/callback?code=good&state=forged');
-  assert.match(cb.headers.get('location'), /^\/\?error=/);
+  assert.match(cb.headers.get('location'), /^\/app\?error=/);
   assert.equal((await (await req('/api/me')).json()).signedIn, false);
   close();
 });
@@ -71,7 +71,7 @@ test('callback where the user declined shows a plain error', async () => {
   const { req, close } = await start();
   await req('/auth/login');
   const cb = await req('/auth/callback?error=access_denied');
-  const msg = new URLSearchParams(cb.headers.get('location').slice(2)).get('error');
+  const msg = new URLSearchParams(cb.headers.get('location').split('?')[1]).get('error');
   assert.match(msg, /declined/);
   close();
 });
@@ -117,15 +117,18 @@ test('unconfigured app says so and refuses to start sign-in', async () => {
   const { req, close } = await start(fakePinterest(), false);
   assert.deepEqual(await (await req('/api/me')).json(), { configured: false, signedIn: false });
   const login = await req('/auth/login');
-  assert.match(login.headers.get('location'), /^\/\?error=/);
+  assert.match(login.headers.get('location'), /^\/app\?error=/);
   close();
 });
 
-test('serves the app page and blocks path traversal', async () => {
+test('serves the site pages and the app, and blocks path traversal', async () => {
   const { req, close } = await start();
-  const page = await req('/');
-  assert.equal(page.status, 200);
-  assert.match(await page.text(), /PinGPT/);
+  const pages = [['/', /What PinGPT does/], ['/app', /id="tray"/], ['/privacy', /Privacy policy/], ['/terms', /Terms of service/]];
+  for (const [path, marker] of pages) {
+    const page = await req(path);
+    assert.equal(page.status, 200, path);
+    assert.match(await page.text(), marker, path);
+  }
   assert.equal((await req('/../package.json')).status, 404);
   assert.equal((await req('/%2e%2e/package.json')).status, 404);
   close();

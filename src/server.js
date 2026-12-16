@@ -6,7 +6,10 @@ import { describeError, PinterestError } from './pinterest.js';
 
 const PUBLIC_DIR = fileURLToPath(new URL('../public/', import.meta.url));
 const STATIC = {
-  '/': ['index.html', 'text/html; charset=utf-8'],
+  '/': ['home.html', 'text/html; charset=utf-8'],
+  '/app': ['index.html', 'text/html; charset=utf-8'],
+  '/privacy': ['privacy.html', 'text/html; charset=utf-8'],
+  '/terms': ['terms.html', 'text/html; charset=utf-8'],
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
   '/tray.js': ['tray.js', 'text/javascript; charset=utf-8'],
   '/styles.css': ['styles.css', 'text/css; charset=utf-8'],
@@ -25,7 +28,7 @@ function redirect(res, location, headers = {}) {
   res.end();
 }
 
-const errorRedirect = (res, message) => redirect(res, '/?' + new URLSearchParams({ error: message }));
+const errorRedirect = (res, message) => redirect(res, '/app?' +new URLSearchParams({ error: message }));
 
 export function createServer({ pinterest, configured }) {
   const sessions = new Map();
@@ -85,7 +88,7 @@ export function createServer({ pinterest, configured }) {
         const { accessToken } = await pinterest.exchangeCode(url.searchParams.get('code') || '');
         const { username } = await pinterest.getUser(accessToken);
         sessions.set(session.id, { token: accessToken, username });
-        return redirect(res, '/');
+        return redirect(res, '/app');
       } catch (err) {
         sessions.delete(session.id);
         return errorRedirect(res, describeError(err));

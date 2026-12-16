@@ -111,7 +111,7 @@ async function renderBoard(board) {
 async function start() {
   const params = new URLSearchParams(location.search);
   if (params.get('error')) showNotice(params.get('error'));
-  if (location.search) history.replaceState(null, '', '/');
+  if (location.search) history.replaceState(null, '', '/app');
   renderTray();
 
   const me = await api('/api/me');

@@ -1,7 +1,16 @@
 # PinGPT
 
-Pick pins from your Pinterest boards as references for image generation. PinGPT runs only on your
-own machine, at `http://localhost:3000`, and reads Pinterest through its official API v5.
+Pick pins from your Pinterest boards as references for image generation. PinGPT reads Pinterest
+through its official API v5.
+
+| Path | Page |
+|---|---|
+| `/` | Homepage describing PinGPT |
+| `/app` | The app: sign in, browse boards and pins, fill the tray |
+| `/privacy` | Privacy policy (give this URL to Pinterest when registering the app) |
+| `/terms` | Terms of service |
+
+The site pages are plain HTML in `public/` (`home.html`, `privacy.html`, `terms.html`).
 
 ## Run it
 
@@ -11,7 +20,7 @@ Needs Node.js 20.12 or newer. There are no dependencies to install.
 npm start
 ```
 
-This starts PinGPT on `http://localhost:3000` and opens it in your browser on macOS (set `NO_OPEN=1`
+This starts PinGPT on `http://localhost:3000` and opens the homepage in your browser on macOS (set `NO_OPEN=1`
 to skip that). Stop it with Ctrl-C. Run the tests with `npm test`.
 
 ## Register the Pinterest app (once)
