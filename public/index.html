@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>PinGPT</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header>
+    <h1>PinGPT</h1>
+    <div id="account"></div>
+  </header>
+  <div id="notice" class="notice" role="alert" hidden></div>
+  <main id="main"></main>
+  <aside id="tray" aria-label="Selected pins" hidden>
+    <div class="tray-head"><strong id="tray-count"></strong><span>Click a thumbnail to remove it.</span></div>
+    <div id="tray-items" class="tray-items"></div>
+  </aside>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

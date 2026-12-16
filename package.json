@@ -1,0 +1,14 @@
+{
+  "name": "pingpt",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Pick Pinterest pins as references for image generation. Runs locally.",
+  "engines": {
+    "node": ">=20.12"
+  },
+  "scripts": {
+    "start": "node src/main.js",
+    "test": "node --test test/"
+  }
+}
